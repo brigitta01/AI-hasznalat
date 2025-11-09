@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI használat</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Poppins', sans-serif; }
+    body {
+      background: linear-gradient(135deg, #a8d8ff, #64b5f6);
+      min-height: 100vh; display: flex; justify-content: center; align-items: center;
+      padding: 20px;
+    }
+    .container { display: flex; justify-content: center; align-items: center; width: 100%; }
+    .card {
+      background: white; border-radius: 20px; padding: 40px; max-width: 480px; width: 100%;
+      text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+      transition: transform 0.3s ease, box-shadow 0.3s ease; animation: fadeIn 1s ease;
+    }
+    .card:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(0,0,0,0.25); }
+    h1 { color: #1e88e5; font-size: 2rem; margin-bottom: 10px; }
+    .subtitle { color:#666; margin-bottom: 18px; font-weight:500; }
+    .chart { margin: 16px auto; }
+    @keyframes fadeIn { from { opacity:0; transform: translateY(20px);} to { opacity:1; transform: translateY(0);} }
+    @media (max-width: 600px) { .card{ padding: 24px; } }
+  </style>
+  <!-- Vega + vega-embed -->
+  <script src="https://cdn.jsdelivr.net/npm/vega@5"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vega-embed@6"></script>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>AI használat</h1>
+      <p class="subtitle">Becslések </p>
+
+      <!-- Charts -->
+      <div id="vis-age" class="chart"></div>
+      <div id="vis-place" class="chart"></div>
+      <div id="vis-purpose" class="chart"></div>
+    </div>
+  </div>
+
+<script>
+/* Közös gyártó: Vega v6 bar chart, hover felirattal */
+function vegaBarSpec(values, title, width=400, height=200, color="#6c87ff"){
+  return {
+    "$schema": "https://vega.github.io/schema/vega/v6.json",
+    "description": "Basic bar with hover labels",
+    "width": width, "height": height, "padding": 5,
+    "signals": [
+      { "name": "tooltip", "value": null,
+        "on": [
+          { "events": "rect:mouseover", "update": "datum" },
+          { "events": "rect:mouseout",  "update": "null" }
+        ] }
+    ],
+    "data": [{ "name": "table", "values": values }],
+    "scales": [
+      { "name": "xscale", "type": "band", "domain": {"data":"table","field":"category"}, "range": "width", "padding": 0.18 },
+      { "name": "yscale", "type": "linear", "domain": {"data":"table","field":"value"}, "nice": true, "range": "height" }
+    ],
+    "axes": [
+      { "orient": "bottom", "scale": "xscale" },
+      { "orient": "left",   "scale": "yscale" }
+    ],
+    "marks": [
+      {
+        "type": "rect",
+        "from": {"data":"table"},
+        "encode": {
+          "enter": {
+            "x": {"scale":"xscale","field":"category"},
+            "width": {"scale":"xscale","band": 1},
+            "y": {"scale":"yscale","field":"value"},
+            "y2": {"scale":"yscale","value": 0},
+            "fill": {"value": color}
+          },
+          "update": {
+            "fillOpacity": [
+              {"test": "datum === tooltip", "value": 0.8},
+              {"value": 1}
+            ]
+          }
+        }
+      },
+      {
+        "type": "text",
+        "from": {"data":"table"},
+        "encode": {
+          "enter": {
+            "x": {"scale":"xscale","field":"category","band":0.5},
+            "y": {"scale":"yscale","field":"value","offset":-6},
+            "fill": {"value":"#2b3350"},
+            "fontSize": {"value": 12},
+            "fontWeight": {"value": 700},
+            "align": {"value":"center"}
+          },
+          "update": {
+            "text": {"signal": "datum === tooltip ? format(datum.value, ',.0f') : ''"}
+          }
+        }
+      },
+      {
+        "type": "text",
+        "encode": {
+          "enter": {
+            "x": {"value": 0}, "y": {"value": -8},
+            "text": {"value": title},
+            "fill": {"value": "#1e88e5"},
+            "fontSize": {"value": 14},
+            "fontWeight": {"value": 700}
+          }
+        }
+      }
+    ]
+  };
+}
+
+/* 1) Korosztályok (%) */
+const ageValues = [
+  {"category":"13–17","value":7},
+  {"category":"18–20","value":10},
+  {"category":"21–24","value":16},
+  {"category":"25–34","value":28},
+  {"category":"35–44","value":18},
+  {"category":"45–54","value":12},
+  {"category":"55+","value":9}
+];
+vegaEmbed("#vis-age", vegaBarSpec(ageValues, "AI-használat korosztály szerint (%)", 400, 200, "#6c87ff"), {actions:false});
+
+/* 2) Helyszín (%) */
+const placeValues = [
+  {"category":"Otthon","value":42},
+  {"category":"Iskola/Egyetem","value":18},
+  {"category":"Munkahely","value":26},
+  {"category":"Közterület","value":4},
+  {"category":"Mobil útközben","value":10}
+];
+vegaEmbed("#vis-place", vegaBarSpec(placeValues, "Hol használják a legtöbbet? (%)", 400, 200, "#8aa0ff"), {actions:false});
+
+/* 3) Célok (%) */
+const purposeValues = [
+  {"category":"Csevegés/infó","value":35},
+  {"category":"Tanulás","value":26},
+  {"category":"Kódolás","value":14},
+  {"category":"Képgenerálás","value":11},
+  {"category":"Keresés/összegzés","value":14}
+];
+vegaEmbed("#vis-purpose", vegaBarSpec(purposeValues, "Mire használják? (%)", 400, 200, "#9bb0ff"), {actions:false});
+</script>
+</body>
+</html>
